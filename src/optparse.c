@@ -32,7 +32,7 @@ const char* optparse_strerror(optparse_error_t s) {
     case code: return desc;
         OPTPARSE_ERROR_FOREACH(F)
 #undef F
-        default: return "unknown status";
+        default: return "unknown error";
     }
 }
 
