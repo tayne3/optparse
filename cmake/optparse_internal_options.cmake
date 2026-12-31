@@ -28,6 +28,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 
   option(OPTPARSE_BUILD_TESTS "Build the test programs" ON)
   option(OPTPARSE_BUILD_EXAMPLES "Build the example programs" ON)
+  option(OPTPARSE_ENABLE_LTO "Enable Link-Time Optimization (LTO/IPO)" OFF)
 
   get_property(isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
   if(NOT isMultiConfig
@@ -148,5 +149,18 @@ else()
       "$<$<COMPILE_LANGUAGE:C>:-Wno-missing-field-initializers>"
       "$<$<COMPILE_LANGUAGE:CXX>:-Wno-missing-field-initializers>"
     )
+  endif()
+endif()
+
+# Enable Link-Time Optimization (LTO/IPO)
+if(OPTPARSE_ENABLE_LTO)
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT _optparse_lto_supported LANGUAGES C CXX)
+  if(_optparse_lto_supported)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE)
+  else()
+    message(WARNING "Link-Time Optimization was requested but is not supported by the current compiler.")
   endif()
 endif()
