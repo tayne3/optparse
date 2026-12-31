@@ -299,12 +299,12 @@ jobs:
       matrix:
         include:
           # AppleClang - Apple Silicon (arm64)
-          - { os: macos-14, compiler: appleclang, build_type: Release }
-          - { os: macos-14, compiler: appleclang, build_type: Debug }
           - { os: macos-15, compiler: appleclang, build_type: Release }
           - { os: macos-15, compiler: appleclang, build_type: Debug }
           - { os: macos-26, compiler: appleclang, build_type: Release }
           - { os: macos-26, compiler: appleclang, build_type: Debug }
+          - { os: xcode-27, compiler: appleclang, build_type: Release }
+          - { os: xcode-27, compiler: appleclang, build_type: Debug }
           # Homebrew GCC
           - {
               os: macos-26,
