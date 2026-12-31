@@ -10,18 +10,24 @@ include(CheckCCompilerFlag)
 include(CheckCXXCompilerFlag)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  option(OPTPARSE_BUILD_EXAMPLE "build example program" ON)
-  option(OPTPARSE_BUILD_TEST "build test program" ON)
-
   set(CMAKE_C_STANDARD 99)
   set(CMAKE_C_STANDARD_REQUIRED ON)
   set(CMAKE_C_EXTENSIONS ON)
+
   set(CMAKE_CXX_STANDARD 11)
   set(CMAKE_CXX_STANDARD_REQUIRED ON)
   set(CMAKE_CXX_EXTENSIONS ON)
 
   set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS OFF)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+  set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+
+  option(OPTPARSE_BUILD_TESTS "Build the test programs" ON)
+  option(OPTPARSE_BUILD_EXAMPLES "Build the example programs" ON)
 
   get_property(isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
   if(NOT isMultiConfig
@@ -46,16 +52,6 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   if(NOT DEFINED CMAKE_VISIBILITY_INLINES_HIDDEN)
     set(CMAKE_VISIBILITY_INLINES_HIDDEN ON CACHE BOOL "Whether to add a compile flag to hide symbols of inline functions")
   endif()
-
-  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
-  set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
-
-  include(GNUInstallDirs)
-  if(APPLE)
-    set(CMAKE_MACOSX_RPATH ON)
-  endif()
 endif()
 
 add_library(optparse_internal_options INTERFACE)
@@ -77,8 +73,8 @@ if(WIN32)
     target_compile_definitions(optparse_internal_options INTERFACE __USE_MINGW_ANSI_STDIO=1)
   endif()
 else()
-  # Enable GNU extensions on Linux/Unix systems (covers glibc, musl, etc.)
-  if((UNIX AND NOT APPLE) OR CMAKE_SYSTEM_NAME MATCHES "Linux|GNU")
+  # Enable GNU extensions on Linux/Unix systems (glibc, musl; *BSD ignore it).
+  if(UNIX AND NOT APPLE)
     target_compile_definitions(optparse_internal_options INTERFACE
       _GNU_SOURCE=1
       _TIME_BITS=64
@@ -126,19 +122,19 @@ else()
     "$<$<COMPILE_LANGUAGE:CXX>:-Wextra>"
   )
 
-  # Prevent local developer paths from leaking into compiled binaries.
-  check_c_compiler_flag("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=/" HAVE_MACRO_PREFIX_MAP)
-  if(HAVE_MACRO_PREFIX_MAP)
+  # Strip the source root from macros such as __FILE__ without remapping debug paths.
+  check_c_compiler_flag("-fmacro-prefix-map=/=." OPTPARSE_HAVE_MACRO_PREFIX_MAP)
+  if(OPTPARSE_HAVE_MACRO_PREFIX_MAP)
     target_compile_options(optparse_internal_options INTERFACE
-      "$<$<COMPILE_LANGUAGE:C>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=/>"
-      "$<$<COMPILE_LANGUAGE:CXX>:-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=/>"
+      "$<$<COMPILE_LANGUAGE:C>:-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=>"
+      "$<$<COMPILE_LANGUAGE:CXX>:-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=>"
     )
   endif()
 
   # Probe once via the C driver: on any GCC/Clang toolchain the C and CXX
   # drivers share the same -W flag set, so a single check covers both.
-  check_c_compiler_flag("-Werror=return-type" HAVE_WERROR_RETURN_TYPE)
-  if(HAVE_WERROR_RETURN_TYPE)
+  check_c_compiler_flag("-Werror=return-type" OPTPARSE_HAVE_WERROR_RETURN_TYPE)
+  if(OPTPARSE_HAVE_WERROR_RETURN_TYPE)
     target_compile_options(optparse_internal_options INTERFACE
       "$<$<COMPILE_LANGUAGE:C>:-Werror=return-type>"
       "$<$<COMPILE_LANGUAGE:CXX>:-Werror=return-type>"

@@ -7,16 +7,17 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 endif()
 
 project(optparse VERSION 0.2.0)
-include(${CMAKE_CURRENT_LIST_DIR}/cmake/optparse_compiler_options.cmake)
+include(GNUInstallDirs)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/optparse_internal_options.cmake)
 
 add_subdirectory(src)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/optparse_package_config.cmake)
 
-if(OPTPARSE_BUILD_EXAMPLE)
+if(OPTPARSE_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
 
-if(OPTPARSE_BUILD_TEST)
+if(OPTPARSE_BUILD_TESTS)
   enable_testing()
   add_subdirectory(test)
 endif()
